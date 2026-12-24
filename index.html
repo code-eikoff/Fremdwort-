@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#2d1b4f">
+<title>Wortschwindel</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;900&family=Zilla+Slab:wght@700&display=swap">
+<style>
+/* Ohne ganz neue CSS-/JS-Funktionen: TV-Browser sind oft mehrere Jahre alt. Alle Maße in rem, app.js wählt die Schriftgröße.
+   .tall = Hochformat, .ph = am Handy */
+:root{--bg:#2d1b4f;--deep:#1f1139;--soft:#cdbfe8;--hot:#ff7051;--sun:#d8f24a;--ink:#1a1030;--h:100vh}
+*{box-sizing:border-box}
+html{font-size:1.25vw}
+body{margin:0;min-height:100vh;background:var(--bg);color:#fff;font:500 1rem/1.4 Figtree,Arial,sans-serif;overflow-x:hidden}
+h1,h2,h3,p{margin:0}h1,.slab{font-family:"Zilla Slab",Georgia,serif;font-weight:700;line-height:1.05}
+button,input,textarea,select{font:inherit;color:inherit;border-radius:.6rem;min-height:3rem;touch-action:manipulation}
+button{background:var(--deep);border:0;padding:.5rem 1.3rem;font-weight:700;cursor:pointer}
+button.main{background:var(--hot);color:var(--ink);font-weight:900}
+button.on{background:var(--sun);color:var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+input[type=text],input[type=search],textarea,select{background:#fff;color:var(--ink);border:0;padding:.5rem .9rem;width:100%;font-weight:700}
+textarea{display:block;resize:none;line-height:1.35}
+button:focus,input:focus,textarea:focus,select:focus{outline:.25rem solid #fff;outline-offset:.2rem}
+[hidden]{display:none!important}
+.soft{color:var(--soft)}.warn{color:var(--sun);font-weight:700}
+section{min-height:var(--h)}
+#fs{position:fixed;top:.7rem;right:.7rem;z-index:20;width:2.8rem;height:2.8rem;min-height:0;padding:.6rem;border-radius:50%;opacity:.85}
+#fs svg{display:block;width:100%;height:100%;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.face{vertical-align:middle;display:inline-flex;align-items:center;justify-content:center;flex:none;width:2.4rem;height:2.4rem;border-radius:50%;overflow:hidden;color:var(--ink);font-weight:900;font-size:1.2rem;line-height:1}
+.face img{display:block;width:100%;height:100%;object-fit:cover}
+/* Karteikarte mit Griffregister: der farbige Reiter trägt den Buchstaben */
+.entry{display:flex;width:100%;text-align:left;background:#fff;color:var(--ink);border-radius:.6rem;padding:0;overflow:hidden;font-weight:500;line-height:1.25;min-height:3.4rem;border:.2rem solid #fff}
+.entry .tab{flex:none;width:3.2rem;display:flex;align-items:center;justify-content:center;font:700 2rem/1 "Zilla Slab",Georgia,serif;color:var(--ink)}
+.entry .txt{flex:1;min-width:0;padding:.6rem .9rem;overflow-wrap:anywhere;align-self:center}
+.entry.yes{background:var(--sun);border-color:var(--sun)}.entry.no{background:#e4dcf3;border-color:#e4dcf3}
+.entry .foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-top:.35rem;font-size:.85em;font-weight:700}
+.by,.votes{display:inline-flex;flex-wrap:wrap;align-items:center}.votes em{font-style:normal;margin-right:.4rem}.votes .face{width:1.9rem;height:1.9rem;font-size:1rem;margin-left:-.25rem;border:.12rem solid #fff}
+.who{display:inline-flex;align-items:center;margin-right:.6rem}.who .face{width:1.7rem;height:1.7rem;font-size:.9rem;margin-right:.35rem}
+.chip{vertical-align:middle;display:inline-flex;align-items:center;background:#fff;color:var(--ink);border:.2rem solid #fff;border-radius:2rem;min-height:0;padding:.2rem 1rem .2rem .25rem;margin:0 .5rem .5rem 0;font-weight:900;font-size:1.25rem;white-space:nowrap}
+.chip .face{margin-right:.5rem}.chip small{font-weight:700;margin-left:.6rem;font-size:1.05rem;opacity:.8}.chip.off{opacity:.45}.chip.ready{background:var(--sun);border-color:var(--sun)}
+/* Start */
+#start{display:flex;padding:2rem 3rem}
+#start .in{width:100%;max-width:70rem;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) 27rem;grid-gap:3.5rem;align-items:center}
+#start h1{font-size:6rem;color:var(--sun)}#start .lead{font-size:1.4rem;margin:.8rem 0 1.5rem;max-width:27em}
+#start .btns button{display:block;width:100%;max-width:34rem;text-align:left;padding:.7rem 1.3rem;margin-bottom:.7rem;font-size:1.3rem}#start .btns span{display:block;font-weight:500;font-size:1rem}
+#msg{color:var(--sun);font-weight:700;min-height:1.4em}
+.demo .entry{margin-bottom:.7rem;font-size:1.15rem}.demo .entry:nth-child(3){margin-left:1.4rem}.demo .entry:nth-child(4){margin-left:.6rem}.demo h2{font-size:2.6rem;margin-bottom:.8rem}
+.tall #start{padding:1.5rem 1.2rem}.tall #start .in{grid-template-columns:minmax(0,1fr);grid-gap:1.4rem}.tall #start h1{font-size:3.4rem}.tall #start .lead{font-size:1.15rem}.tall .demo{display:none}
+/* Lobby */
+#lobby{display:grid;grid-template-columns:24rem minmax(0,1fr);grid-gap:3rem;align-items:center;padding:1.5rem 3.5rem}
+.qr{background:#fff;padding:1.1rem;border-radius:.6rem;width:24rem;height:24rem}.qr svg{display:block;width:100%;height:100%}
+#lobby h1{font-size:3.4rem;color:var(--sun);margin-bottom:.4rem}#lobby p{font-size:1.2rem}#lobby #code{font-weight:900;font-size:2.6rem;line-height:1.35;letter-spacing:.12em}
+#who{margin:.7rem 0 .2rem;min-height:3rem}#rules{margin:.7rem 0 .9rem}.row button{font-size:1.3rem;margin:0 .7rem .4rem 0}
+.tall #lobby{grid-template-columns:minmax(0,1fr);align-content:center;grid-gap:1rem;padding:1.2rem}.tall #lobby .qr{width:14rem;height:14rem;margin:0 auto}.tall #lobby h1{font-size:2.3rem}.tall #lobby p{font-size:1.05rem}.tall #lobby #code{font-size:2rem}
+/* Runde am Fernseher */
+#play,#board{display:grid;grid-template-rows:1fr auto}
+#play .up{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2rem 4rem;min-width:0}
+#pf .face{width:8rem;height:8rem;font-size:4rem;margin-bottom:.8rem}
+#word{font-size:7.5rem;color:var(--sun);overflow-wrap:anywhere;max-width:100%;margin:.2rem 0 .8rem}
+#ph1{font-size:3rem}#plead{font-size:1.5rem;margin-top:.7rem;max-width:34em}#no{font-size:1.2rem;font-weight:700}
+#lives{width:100%;max-width:60rem;margin-top:1.4rem}#lives .entry{margin-bottom:.5rem;font-size:1.3rem}#lives.two{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-gap:.5rem}#lives.two .entry{margin:0;font-size:1.2rem}
+.clock{font:700 4.6rem/1 "Zilla Slab",Georgia,serif;margin-top:1rem;font-variant-numeric:tabular-nums}.clock.late{color:var(--hot)}
+.low{background:var(--deep);padding:.9rem 2.5rem;display:flex;align-items:center}.low>:first-child{flex:1;min-width:0}
+.low button{margin-left:.7rem;flex:none;font-size:1.2rem}.low button:not(.main){background:var(--bg)}
+#done .chip{margin-bottom:.2rem;margin-top:.2rem}#done .chip:not(.ready){background:none;color:#fff;border-color:var(--soft)}
+.scores{display:flex;flex-wrap:wrap}.scores div{display:flex;align-items:center;margin:.2rem 1.2rem .2rem 0;font-size:1.15rem}.scores .face{width:2rem;height:2rem;font-size:1rem;margin-right:.45rem}.scores em{font-style:normal;font-weight:900;color:var(--sun);margin-left:.5rem}
+.tall #play .up{padding:1.5rem 1.2rem}.tall #word{font-size:3.8rem}.tall #ph1{font-size:2rem}.tall #plead{font-size:1.15rem}.tall #lives .entry{font-size:1.05rem}.tall #lives.two{grid-template-columns:minmax(0,1fr)}
+.tall .low{flex-wrap:wrap;padding:.9rem 1.2rem}.tall .low>:first-child{flex:1 0 100%;margin-bottom:.5rem}.tall .low button{flex:1;margin:0 .2rem;padding:.4rem;font-size:1.05rem}
+/* Tafel: Abstimmung und Auflösung */
+#board .up{padding:1.3rem 2.5rem;align-self:center;min-width:0}
+.bhead{display:flex;align-items:baseline;justify-content:space-between;margin:0 3rem 1rem 0}#bw{font-size:3.8rem;color:var(--sun);overflow-wrap:anywhere}#bh{font-size:1.6rem;font-weight:700;margin-left:2rem;flex:none}#bclock{font-size:3rem;margin:0 0 0 1.5rem}
+#list{display:grid;grid-gap:.7rem}#list.two,#list.two.pop{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#list .entry{font-size:1.4rem}
+#rank{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-gap:.5rem;margin-top:1rem}
+#rank div,#final div,#prank div{display:flex;align-items:center;background:var(--deep);border-radius:.6rem;padding:.35rem .7rem;border:.2rem solid transparent}
+#rank div.ready{border-color:var(--sun)}#rank .face,#final .face,#prank .face{margin-right:.55rem}
+#rank b,#final b,#prank b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:1.15rem}
+#rank i,#final i,#prank i{font-style:normal;font-weight:700;color:var(--soft);margin-left:.3rem}#rank em,#final em,#prank em{font-style:normal;font-weight:900;font-size:1.35rem;color:var(--sun);margin-left:.6rem}
+.pop{animation:pop .22s ease-out both}@keyframes pop{from{opacity:0}to{opacity:1}}
+.tall #board .up{padding:1.2rem 1rem}.tall .bhead{flex-wrap:wrap;margin-bottom:.7rem}.tall #bw{font-size:2.4rem}.tall #bh{font-size:1.1rem;margin:0;flex:1 0 100%}.tall #list .entry{font-size:1.05rem}.tall #list,.tall #list.two{grid-template-columns:minmax(0,1fr);grid-gap:.4rem}.tall #rank{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* Ende */
+#end{display:flex;padding:1.5rem}#end .in{margin:auto;width:44rem;max-width:100%;text-align:center}#end h1{font-size:4.6rem;color:var(--sun);margin:.6rem 0 1.2rem;overflow-wrap:anywhere}.tall #end h1{font-size:2.8rem}
+#champf .face{width:9rem;height:9rem;font-size:4.5rem;margin:0 .3rem}#final{text-align:left;margin-bottom:1.2rem}#final div{margin-bottom:.4rem}#final div:first-child{background:#fff;color:var(--ink)}#final div:first-child em{color:var(--ink)}#end button{font-size:1.3rem;margin-top:.6rem}
+#over{position:fixed;top:0;left:0;right:0;bottom:0;min-height:0;background:var(--bg);z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2rem}
+#over p{font-size:2rem;font-weight:900;margin-bottom:1rem}#over button{min-width:18rem;margin-top:.8rem;font-size:1.3rem}
+/* Einstellungen */
+#settings{max-width:72rem;margin:0 auto;padding:1.2rem 2rem;display:flex;flex-direction:column;justify-content:center}#settings h1{font-size:2.6rem;color:var(--sun);margin-bottom:.6rem}
+.mix{display:flex;flex-wrap:wrap}.srow{display:grid;grid-template-columns:21rem minmax(0,1fr);align-items:center;border-top:.1rem solid var(--deep);padding:.22rem 0}.srow b{font-size:1.12rem;line-height:1.2;padding-right:1rem}
+.srow .mix button{margin:.15rem .5rem .15rem 0;padding:.3rem .9rem;min-height:2.4rem;font-size:1.05rem;white-space:nowrap}
+.sbtn{margin-top:.8rem;display:flex;flex-wrap:wrap}.sbtn button{margin:0 .7rem .3rem 0;font-size:1.2rem}
+.tall .srow,.ph .srow{grid-template-columns:minmax(0,1fr)}.tall #settings,#settings.ph{padding:1rem 1.2rem}.tall #settings h1,#settings.ph h1{font-size:2rem;padding-right:3.2rem}
+#settings.ph .srow{padding:.6rem 0}#settings.ph .mix button{min-height:2.8rem}.ph .sbtn{position:sticky;bottom:0;background:var(--bg);padding:.6rem 0;margin:0}.ph .sbtn button{flex:1;margin:0 .3rem 0 0;font-size:1.05rem;padding:.4rem}
+/* Handy */
+#phone{max-width:34rem;margin:0 auto;padding:.9rem 1rem 1.6rem;display:flex;flex-direction:column}
+#phead{padding-right:3.2rem;min-height:2.4rem;display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:.7rem}#phead .bad{color:var(--sun)}
+#pme{display:flex;align-items:center;background:none;padding:0;min-height:2.6rem}#pme .face{margin-right:.6rem}
+#join{margin:auto 0}#join h1{font-size:2.6rem;color:var(--sun);margin-bottom:.6rem}#join label{display:block;margin:1rem 0 .3rem;font-weight:700}#join>button{width:100%;margin-top:1.2rem;min-height:3.8rem;font-size:1.3rem}#pcode{text-transform:uppercase;letter-spacing:.12em}
+#pword{font-size:2.7rem;color:var(--sun);overflow-wrap:anywhere;hyphens:auto;margin-bottom:.5rem}
+#pbig{font-size:1.75rem;overflow-wrap:anywhere}#psub{font-size:1.08rem;margin-top:.35rem;color:var(--soft)}#pclock{font-size:2.2rem;margin:.6rem 0 0}
+#pmsg{margin-bottom:1rem}
+#plist .entry{margin-bottom:.6rem;font-size:1.1rem}#plist .entry .tab{width:2.7rem;font-size:1.6rem}#plist .entry.on{border-color:var(--hot);box-shadow:0 0 0 .2rem var(--hot)}#plist .own{opacity:.55}#plist .own small{font-weight:700;margin-left:.3rem}#plist button.entry:disabled{opacity:.55}#plist button.entry.on:disabled{opacity:1}
+#plist .loud{font-size:1.75rem;font-weight:700}#plist .loud .txt{padding:1.2rem 1rem}
+#pgo,#wok,#eok{width:100%;min-height:3.8rem;font-size:1.25rem}#pother,#popts,#wknow,#eback,#pshare,#pmore,#bforce,#bquit{width:100%;margin-top:.6rem}
+#wt{min-height:7.5rem;font-size:1.2rem}#pwrite label{display:block;font-weight:700;font-size:1.25rem;margin-bottom:.5rem}#wn{text-align:right;margin:.3rem 0 .6rem}#wknow{margin-top:1.6rem}
+#ptabs{display:flex;margin-bottom:.6rem}#ptabs button{flex:1;padding:.4rem .3rem;margin-right:.35rem}#ptabs button:last-child{margin-right:0}
+#pth{margin-bottom:.6rem}#pq{margin-bottom:.6rem}#paz{display:flex;flex-wrap:wrap;margin-bottom:.5rem}#paz button{padding:0;width:2.55rem;min-height:2.55rem;margin:0 .3rem .3rem 0}
+#pinfo{margin-bottom:.5rem}#pres h3{margin:1rem 0 .5rem;font-size:1.1rem}
+.word{display:block;width:100%;text-align:left;background:#fff;color:var(--ink);padding:.6rem .9rem;margin-bottom:.5rem;line-height:1.25}.word b{display:block;font:700 1.35rem/1.15 "Zilla Slab",Georgia,serif;overflow-wrap:anywhere}.word span{display:block;font-weight:500;margin-top:.15rem;overflow-wrap:anywhere}.word small{font-weight:700;opacity:.7}.word.old{opacity:.6}
+#pedit label{display:block;margin:.8rem 0 .3rem;font-weight:700}#ed{min-height:8rem}#en,#esrc{margin:.4rem 0 .8rem}
+#pwho{display:flex;flex-wrap:wrap;margin:1rem 0 .3rem}#pwho .chip{font-size:1.05rem;white-space:normal}#pwho .chip button{min-height:1.9rem;padding:0 .6rem;margin-left:.5rem;color:#fff;font-size:.95rem}
+#pinv{background:var(--deep);border-radius:.6rem;padding:1rem;text-align:center;margin-bottom:1rem}#pinv .qr{width:15rem;height:15rem;margin:.6rem auto;padding:.7rem}#pcodes{font-weight:900;font-size:1.6rem;letter-spacing:.12em}#pinv button{background:var(--bg)}
+#prank{margin-top:1.2rem}#prank div{margin-bottom:.4rem}#pboss{margin-top:1.6rem;border-top:.1rem solid var(--soft);padding-top:.7rem}
+/* Profil */
+#profile{max-width:32rem;margin:0 auto;padding:1rem 1.2rem 1.4rem;display:flex;flex-direction:column}#profile h1,#profile h2{color:var(--sun)}#profile h1{font-size:2rem;padding-right:3.2rem}#profile h2{font-size:1.2rem;margin:1rem 0 .4rem}
+.big{display:flex;align-items:center;margin:.9rem 0}.big .face{width:6.5rem;height:6.5rem;font-size:3rem;margin-right:1rem}.big>div{flex:1}.big button{width:100%;margin-bottom:.5rem}
+#cols{display:flex;flex-wrap:wrap}#cols button{width:2.8rem;min-height:2.8rem;padding:0;border-radius:50%;margin:0 .6rem .5rem 0}#cols button.on{box-shadow:0 0 0 .25rem var(--bg),0 0 0 .45rem #fff}
+#stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-gap:.5rem}#stats div{background:var(--deep);border-radius:.6rem;padding:.5rem .6rem;line-height:1.2}#stats b{display:block;font-size:1.5rem}#stats span{font-size:.9rem}
+.rows{margin-top:1.2rem}.rows button{width:100%;margin-bottom:.5rem}
+@media(prefers-reduced-motion:reduce){.pop{animation:none}}
+</style>
+</head>
+<body>
+<section id="start"><div class="in">
+ <div>
+  <h1>Wortschwindel</h1>
+  <p class="lead">Einer sucht ein Fremdwort aus, alle anderen erfinden eine Erklärung dazu. Wer glaubwürdig schwindelt, sammelt die Stimmen der anderen.</p>
+  <div class="btns">
+   <button class="main" id="host">Mit Fernseher spielen<span>Dieser Bildschirm zeigt das Spiel, alle spielen am Handy.</span></button>
+   <button id="solo">Nur mit Handys spielen<span>Dieses Handy ist der Host und spielt selbst mit.</span></button>
+   <button id="play1">Bei einer Runde mitspielen<span>QR-Code scannen oder Code eingeben</span></button>
+   <button id="prof">Mein Profil<span>Name, Foto und Statistik</span></button>
+  </div>
+  <p id="msg" role="status"></p>
+ </div>
+ <div class="demo" aria-hidden="true"><h2 class="slab">Lunula</h2>
+  <div class="entry"><b class="tab" style="background:#ff7051">A</b><span class="txt">Kleines Ruderboot der Lagunenfischer</span></div>
+  <div class="entry"><b class="tab" style="background:#d8f24a">B</b><span class="txt">Weißlicher Halbmond am Ansatz des Fingernagels</span></div>
+  <div class="entry"><b class="tab" style="background:#7fd6ff">C</b><span class="txt">Schlaflied in slawischen Sprachen</span></div>
+ </div>
+</div></section>
+
+<section id="lobby" hidden>
+ <div id="qr" class="qr" role="img" aria-label="QR-Code zum Mitspielen"></div>
+ <div>
+  <h1>Handys raus!</h1>
+  <p>QR-Code scannen und Namen eingeben. Oder die Seite am Handy öffnen und diesen Code eintippen:</p>
+  <p id="code">··· ··· ···</p>
+  <div id="who"></div>
+  <p id="hint" role="status"></p>
+  <p class="soft" id="rules"></p>
+  <div class="row"><button class="main" id="go" disabled>Spiel starten</button><button id="opts">Einstellungen</button><button id="leave">Zurück</button></div>
+ </div>
+</section>
+
+<section id="play" hidden>
+ <div class="up"><p class="soft" id="no"></p><div id="pf"></div><h1 id="word"></h1><h2 id="ph1"></h2><p class="soft" id="plead"></p><div id="clock" class="clock" hidden></div><div id="lives" hidden></div></div>
+ <div class="low"><div id="done"></div><button id="menu">Menü</button><button class="main" id="next"></button></div>
+</section>
+
+<section id="board" hidden>
+ <div class="up"><div class="bhead"><h1 id="bw"></h1><p id="bh"></p><div id="bclock" class="clock" hidden></div></div><div id="list"></div><div id="rank"></div></div>
+ <div class="low"><div><p id="bwait" role="status"></p><p class="soft" id="src" hidden>Erklärung aus dem Wiktionary, Lizenz CC BY-SA 4.0</p></div><button id="bmenu">Menü</button><button class="main" id="bnext"></button></div>
+</section>
+
+<section id="end" hidden><div class="in"><div id="champf"></div><h1 id="champ"></h1><div id="final"></div><p class="soft" id="ewait"></p><button class="main" id="again">Neues Spiel</button></div></section>
+
+<section id="over" hidden><p id="otext"></p><button class="main" id="oa" hidden></button><button id="ob" hidden></button></section>
+
+<section id="phone" hidden>
+ <form id="join" hidden>
+  <h1 id="jh">Mitspielen</h1><p id="jlead" class="soft" hidden>Dein Handy leitet das Spiel, und du spielst selbst mit. Lass die Seite die ganze Zeit offen. Die anderen holst du gleich per QR-Code oder Link dazu.</p>
+  <div class="big"><span id="jface"></span><div><button type="button" id="jpic">Foto aufnehmen oder wählen</button><p class="soft">Freiwillig. Es sehen nur die Leute in dieser Runde.</p></div></div>
+  <div id="jcode"><label for="pcode">Code der Runde</label><input type="text" id="pcode" maxlength="11" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
+  <label for="pname">Dein Name</label><input type="text" id="pname" maxlength="12" autocomplete="nickname">
+  <p id="jwarn" class="warn"></p>
+  <button class="main">Los geht's</button>
+ </form>
+ <div id="phead"><button id="pme" aria-label="Mein Profil"><span id="pface"></span><span id="pstat" role="status"></span></button><span id="pcount"></span></div>
+ <h1 id="pword" lang="de"></h1>
+ <div id="pmsg"><h2 id="pbig"></h2><p id="psub"></p></div>
+ <div id="pclock" class="clock" hidden></div>
+ <div id="ppick" hidden>
+  <div id="pfind">
+   <div id="ptabs"></div>
+   <select id="pth" aria-label="Thema"></select>
+   <input type="search" id="pq" placeholder="Wort oder Bedeutung suchen" aria-label="Wort oder Bedeutung suchen" autocomplete="off" autocapitalize="off" spellcheck="false" hidden>
+   <div id="paz" hidden></div><p id="pinfo" class="soft" role="status"></p>
+   <div id="pres"></div>
+   <button id="pmore">Andere Vorschläge</button>
+  </div>
+  <div id="pedit" hidden>
+   <h2 id="eh"></h2>
+   <label for="ew">Fremdwort</label><input type="text" id="ew" maxlength="60" autocomplete="off">
+   <label for="ed">Richtige Erklärung</label><textarea id="ed" maxlength="300"></textarea>
+   <p id="en"></p><p id="esrc" class="soft" hidden>Aus dem Wiktionary, Lizenz CC BY-SA 4.0</p>
+   <button class="main" id="eok">Dieses Wort nehmen</button><button id="eback">Zurück zur Auswahl</button>
+  </div>
+ </div>
+ <div id="pwrite" hidden>
+  <label for="wt">Deine erfundene Erklärung</label><textarea id="wt" autocomplete="off"></textarea><p id="wn" class="soft"></p>
+  <button class="main" id="wok">Fertig</button>
+  <button id="wknow"></button><p id="wknown" class="soft"></p>
+ </div>
+ <div id="plist" hidden></div><p id="psrc" class="soft" hidden>Erklärung aus dem Wiktionary, Lizenz CC BY-SA 4.0</p>
+ <div id="pbtns">
+  <div id="plob" hidden><div id="pinv" hidden><p>Die anderen scannen diesen Code:</p><div id="pqr" class="qr" role="img" aria-label="QR-Code zum Mitspielen"></div><p id="pcodes">··· ··· ···</p><button id="pshare">Link verschicken</button></div></div>
+  <button class="main" id="pgo" hidden></button><button id="pother" hidden></button>
+  <div id="pwho"></div><button id="popts" hidden>Einstellungen</button>
+ </div>
+ <div id="prank" hidden></div>
+ <div id="pboss" hidden><p class="soft">Nur für dich als Spielleitung</p><button id="bforce"></button><button id="bquit"></button></div>
+</section>
+
+<section id="settings" hidden>
+ <h1>Einstellungen</h1><div id="setl"></div>
+ <div class="sbtn"><button class="main" id="sok">Fertig</button><button id="sdef">Alles auf Standard</button></div>
+</section>
+
+<section id="profile" hidden>
+ <h1>Mein Profil</h1>
+ <div class="big"><span id="oface"></span><div><button id="opic">Foto aufnehmen oder wählen</button><button id="odel">Foto entfernen</button></div></div>
+ <label for="oname"><b>Name</b></label><input type="text" id="oname" maxlength="12" autocomplete="nickname">
+ <h2>Farbe</h2><div id="cols"></div>
+ <h2>Statistik</h2><div id="stats"></div>
+ <div class="rows"><button class="main" id="osave">Fertig</button><button id="oreset">Statistik zurücksetzen</button><button id="owipe">Profil löschen</button></div>
+ <p class="soft" style="margin-top:.8rem">Dein Profil liegt nur auf diesem Gerät.</p>
+</section>
+<input type="file" id="file" accept="image/*" hidden>
+<button id="fs" aria-label="Vollbild" title="Vollbild" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+<script src="woerter.js?v=1"></script>
+<script src="woerter2.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>
