@@ -10,7 +10,7 @@ var SETS=[
  ["pr","Punkte fürs Erkennen",1,[[0,"Keine"],[1,"1"],[2,"2"],[3,"3"]]],
  ["pl","Bonus fürs Vorlesen, wenn keiner die Lösung findet",0,[[0,"Keiner"],[1,"1"],[2,"2"],[3,"3"]]],
  ["kn","„Kenne das Wort“",1,[[1,"Einer reicht"],["half","Mehrheit"],[0,"Aus"]]],
- ["src","Woher die Wörter kommen","all",[["all","Buch, Wiktionary, eigene"],["buch","Nur das Buch"],["zug","Nur Vorschläge"]]],
+ ["src","Woher die Wörter kommen","all",[["all","Alles, auch eigene"],["wik","Nur Wiktionary"],["buch","Nur eigenes Buch"],["zug","Nur Vorschläge"]]],
  ["sug","Zufällige Vorschläge",6,[[3,"3"],[6,"6"],[9,"9"],[12,"12"]]],
  ["len","Länge der Erklärung",160,[[100,"100 Zeichen"],[160,"160"],[250,"250"]]],
  ["live","Erklärungen zeigen",0,[[0,"Nach dem Vorlesen"],[1,"Schon beim Vorlesen"]]],
@@ -151,15 +151,28 @@ function connect(url,key,sub,onOpen,onMsg,onClose){
 }
 
 // ---------- Wörterbuch ----------
-var DICT=WOERTER.trim().split("\n").map(function(l){var p=l.split("|"),e=p[2]||"";return{w:p[0],d:p[1],t:e.charAt(0),e:e.indexOf("!")>0,k:plain(p[0])}}).filter(function(x){return x.w&&x.d});
-DICT.sort(function(a,b){return a.k<b.k?-1:a.k>b.k?1:0});
-function suggest(n,theme,not){
- var l=DICT.filter(function(x){return!x.e&&(!theme||x.t===theme)&&not.indexOf(x.w)<0});if(l.length<n)l=DICT.filter(function(x){return!theme||x.t===theme});
+// OWN: eigenes Buch (woerter.js). WIK: Erklärungen aus dem Wiktionary (wiktionary.txt), wird erst am Handy nachgeladen.
+// DICT: beides zusammen. Steht ein Wort in beiden, gilt die Erklärung aus dem Wiktionary.
+function lines(t,wiki){return t.split("\n").map(function(l){var p=l.split("|"),e=p[2]||"";return{w:p[0],d:p[1],t:e.replace(/[^a-z]/g,"").charAt(0),e:e.indexOf("!")>=0,k:plain(p[0]),wiki:wiki}}).filter(function(x){return x.w&&x.d&&x.k&&x.w.charAt(0)!=="#"})}
+function sorted(l){return l.sort(function(a,b){return a.k<b.k?-1:a.k>b.k?1:0})}
+var OWN=sorted(lines(WOERTER,0)),WIK=[],DICT=OWN,wikAt=0,wikDone=null;
+function useWik(t){
+ var o={},n={};OWN.forEach(function(x){o[x.w]=x});
+ WIK=lines(t,1);WIK.forEach(function(x){n[x.w]=1;var y=o[x.w];if(y){x.t=x.t||y.t;x.e=y.e}});sorted(WIK);
+ DICT=sorted(WIK.concat(OWN.filter(function(x){return!n[x.w]})));
+}
+function loadWik(){ // klappt es nicht, bleibt das eigene Buch
+ if(WIK.length||Date.now()-wikAt<20000||!window.fetch)return;wikAt=Date.now();
+ fetch("wiktionary.txt",{cache:"no-cache"}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){useWik(t);if(wikDone)wikDone()}).catch(function(){});
+}
+function book(src){return src==="buch"?OWN:src==="wik"&&WIK.length?WIK:DICT}
+function suggest(D,n,theme,not,len){
+ var l=D.filter(function(x){return!x.e&&x.d.length<=len&&(!theme||x.t===theme)&&not.indexOf(x.w)<0});if(l.length<n)l=D.filter(function(x){return!theme||x.t===theme});
  return shuffle(l).slice(0,n);
 }
-function look(q,theme){
+function look(D,q,theme){
  var k=plain(q),t=q.toLowerCase().trim(),a=[],b=[],c=[];if(!k)return[];
- DICT.forEach(function(x){if(theme&&x.t!==theme)return;var i=x.k.indexOf(k);if(i===0)a.push(x);else if(i>0)b.push(x);else if(t.length>2&&x.d.toLowerCase().indexOf(t)>=0)c.push(x)});
+ D.forEach(function(x){if(theme&&x.t!==theme)return;var i=x.k.indexOf(k);if(i===0)a.push(x);else if(i>0)b.push(x);else if(t.length>2&&x.d.toLowerCase().indexOf(t)>=0)c.push(x)});
  return a.concat(b,c).slice(0,60);
 }
 // Freies Wiktionary: Einträge, die mit dem Suchwort anfangen, samt Bedeutungen
@@ -242,7 +255,7 @@ function clear(){G.w=G.d=G.s="";G.l=[];G.n=0;G.no=[];G.nx=[];G.res={};P.forEach(
 function toLobby(note){clear();begin("lobby");G.note=note||""}
 function setWord(m){
  var w=tidy(m.w,60),d=pretty(m.d,300);if(w.length<2||d.length<4)return;
- clear();G.w=w;G.d=d;G.s=m.s==="w"?"w":"";used=used.filter(function(x){return x!==w}).concat(w).slice(-600);store("fw_used",used);begin("write");
+ clear();G.w=w;G.d=d;G.s=/^[we]$/.test(m.s)?m.s:"";used=used.filter(function(x){return x!==w}).concat(w).slice(-600);store("fw_used",used);begin("write");
 }
 // Jemand kennt das Wort: dieselbe Person sucht ein neues aus
 function know(p){
@@ -365,6 +378,8 @@ function drawQR(){
 
 // ---------- Gemeinsame Bausteine der Ansichten ----------
 var LET="ABCDEFGHIJKLMNOP";
+function txtNode(t){return document.createTextNode(t)}
+function link1(t,u){var a=el("a","",t);a.href=u;a.target="_blank";a.rel="noopener noreferrer";return a}
 function pill(p){var w=el("span","who");w.title=p[1];w.appendChild(pface(p));w.appendChild(el("span","",p[1]));return w}
 function find(o,i){return o.pl.filter(function(p){return p[0]===i})[0]}
 function names(l){return l.map(function(p){return p[1]}).join(", ")}
@@ -433,7 +448,7 @@ function drawTV(o){
   fill($("list"),o.p==="vote"?o.l.map(function(x,i){return entry(i,x)}):solved(o));$("list").className=(o.l.length>4?"two":"")+(o.p==="reveal"?" pop":"");
   fill($("rank"),o.p==="vote"?o.pl.filter(function(p){return p[0]!==o.t&&o.no.indexOf(p[0])<0}).map(function(p){var c=el("div",p[5]?"ready":"");c.appendChild(pface(p));c.appendChild(el("b","",p[1]+(p[5]?" ✓":"")));return c}):ranking(o));
   $("bwait").textContent=o.p==="vote"?"Stimmt am Handy ab."+(o.no.length?" "+names(o.no.map(function(i){return find(o,i)}).filter(Boolean))+" kannte die Lösung und setzt aus.":""):extra(o)+(missing(o).length?" Es fehlt noch: "+names(missing(o)):" Es geht weiter …");
-  show("src",o.p==="reveal"&&o.s==="w");$("bnext").textContent=o.p==="vote"?"Auflösen":o.fin?"Zur Siegerehrung":"Nächste Runde";if(fresh&&$("over").hidden)$("bnext").focus();
+  show("src",o.p==="reveal"&&o.s==="w");$("src").textContent="Erklärung: de.wiktionary.org/wiki/"+o.w+", CC BY-SA 4.0, ggf. gekürzt";$("bnext").textContent=o.p==="vote"?"Auflösen":o.fin?"Zur Siegerehrung":"Nächste Runde";if(fresh&&$("over").hidden)$("bnext").focus();
  }
  fit();
 }
@@ -563,6 +578,7 @@ function phone(c,lead1){
   if(!m.pl)return;st=m;seen=Date.now();if(m.e!=null)clockEnd=Date.now()+m.e*1000;count();
   // fehlende Fotos einzeln nachfragen
   faces();
+  if(m.f.src!=="buch")loadWik();
   if(setView){if(m.p==="lobby"&&m.c===pid)drawSet();else closeSet()}draw();
  }
  function faces(){var w=mine();if(w)st.pl.forEach(function(p){if(p[7]&&!pics[p[7]]&&Date.now()-(wanted[p[7]]||0)>1800){wanted[p[7]]=Date.now();send({c:"want",h:p[7]})}})}
@@ -604,7 +620,7 @@ function phone(c,lead1){
  }
 
  // ----- Wort aussuchen -----
- var pv="tip",theme="",letter="A",sugs=[],sugKey="",wt=0,wq="",wres={},chosen=null;
+ var pv="tip",theme="",letter="A",more=1,sugs=[],sugKey="",wt=0,wq="",wres={},chosen=null;
  function row(x){
   var b=el("button","word");b.type="button";b.appendChild(el("b","",x.w));b.appendChild(el("span","",pretty(x.d)));if(x.wiki)b.appendChild(el("small","","Wiktionary"));
   b.onclick=function(){openWord(x)};return b;
@@ -613,36 +629,39 @@ function phone(c,lead1){
  function edit(){var n=tidy($("ed").value,400).length;$("en").textContent=n>st.f.len?"Etwas lang ("+n+" Zeichen). Kürze sie, sonst fällt sie auf. Die anderen haben "+st.f.len+".":"Du darfst die Erklärung umformulieren.";$("en").className=n>st.f.len?"warn":"soft";$("eok").disabled=tidy($("ew").value,60).length<2||n<4}
  $("ew").oninput=$("ed").oninput=edit;
  $("eback").onclick=function(){chosen=null;show("pedit",false);show("pfind",true)};
- $("eok").onclick=function(){send({c:"word",w:$("ew").value,d:$("ed").value,s:chosen&&chosen.wiki?"w":""});$("eok").disabled=true};
+ $("eok").onclick=function(){send({c:"word",w:$("ew").value,d:$("ed").value,s:chosen&&chosen.wiki?"w":chosen&&chosen.d?"":"e"});$("eok").disabled=true};
  function tabs(){
   var src=st.f.src,l=[["tip","Vorschläge"]].concat(src==="zug"?[]:[["buch","Wörterbuch"]],src==="all"?[["own","Eigenes"]]:[]);
   show("ptabs",l.length>1);fill($("ptabs"),l.map(function(x){var b=el("button",x[0]===pv?"on":"",x[1]);b.type="button";b.onclick=function(){if(x[0]==="own"){openWord({w:"",d:""});return}pv=x[0];find1()};return b}));
   fill($("pth"),THEMES.map(function(x){var b=el("option","",x[1]);b.value=x[0];b.selected=x[0]===theme;return b}));
  }
  function find1(){ // Vorschläge oder Wörterbuch
-  tabs();show("pmore",pv==="tip");show("pq",pv==="buch");show("paz",false);
+  if(st.f.src!=="buch")loadWik();var D=book(st.f.src),live=st.f.src==="all"||st.f.src==="wik";tabs();show("pmore",pv==="tip");show("pq",pv==="buch");show("paz",false);
   if(pv==="tip"){
-   var k=st.q+st.r+theme+st.f.sug+(st.nt||"");if(k!==sugKey){sugKey=k;sugs=suggest(st.f.sug,theme,st.u||[])}
+   var k=st.q+st.r+theme+st.f.sug+st.f.src+(st.nt||"");if(k!==sugKey){sugKey=k;sugs=suggest(D,st.f.sug,theme,st.u||[],st.f.len)}
    fill($("pres"),sugs.map(row));$("pinfo").textContent="";return;
   }
   var q=$("pq").value,used1=st.u||[];
   if(plain(q).length){
-   var l=look(q,theme),key=q.toLowerCase().trim(),w=wres[key];
+   var l=look(D,q,theme),key=q.toLowerCase().trim(),w=wres[key];
    var have=l.map(function(x){return x.k}),extra=w&&w!==1&&w!==2?w.filter(function(x){return have.indexOf(plain(x.w))<0}):[];
    fill($("pres"),l.map(row).concat(extra.length?[el("h3","","Aus dem Wiktionary")].concat(extra.map(row)):[]));
-   $("pinfo").textContent=st.f.src==="all"&&plain(q).length>2?(w===1?"Suche im Wiktionary …":w===2?"Das Wiktionary antwortet gerade nicht.":!l.length&&!extra.length&&w?"Nichts gefunden. Unter „Eigenes“ kannst du jedes Wort selbst eintragen.":""):l.length?"":"Nichts gefunden.";
-   if(st.f.src==="all"&&plain(q).length>2&&!w&&wq!==key){wq=key;clearTimeout(wt);wt=setTimeout(function(){wres[key]=1;if(cur()===key)find1();wiki(q.trim()).then(function(r){wres[key]=r},function(){wres[key]=2}).then(function(){if(cur()===key)find1();if(wres[key]===2)delete wres[key]})},500)}
+   $("pinfo").textContent=live&&plain(q).length>2?(w===1?"Suche im Wiktionary …":w===2?"Das Wiktionary antwortet gerade nicht.":!l.length&&!extra.length&&w?"Nichts gefunden."+(st.f.src==="all"?" Unter „Eigenes“ kannst du jedes Wort selbst eintragen.":""):""):l.length?"":"Nichts gefunden.";
+   if(live&&plain(q).length>2&&!w&&wq!==key){wq=key;clearTimeout(wt);wt=setTimeout(function(){wres[key]=1;if(cur()===key)find1();wiki(q.trim()).then(function(r){wres[key]=r},function(){wres[key]=2}).then(function(){if(cur()===key)find1();if(wres[key]===2)delete wres[key]})},500)}
    return;
   }
   wq="";show("paz",true);
-  var by={};DICT.forEach(function(x){if(theme&&x.t!==theme)return;var a=x.k.charAt(0).toUpperCase();(by[a]=by[a]||[]).push(x)});
+  var by={};D.forEach(function(x){if(theme&&x.t!==theme)return;var a=x.k.charAt(0).toUpperCase();(by[a]=by[a]||[]).push(x)});
   var ks=Object.keys(by).sort();if(!by[letter])letter=ks[0];
-  fill($("paz"),ks.map(function(a){var b=el("button",a===letter?"on":"",a);b.type="button";b.onclick=function(){letter=a;find1()};return b}));
+  fill($("paz"),ks.map(function(a){var b=el("button",a===letter?"on":"",a);b.type="button";b.onclick=function(){letter=a;more=1;find1()};return b}));
   var n=0;for(var a in by)n+=by[a].length;$("pinfo").textContent=String(n).replace(/(\d)(\d{3})$/,"$1.$2")+" Wörter"+(theme?" in diesem Thema":" im Buch")+(used1.length?", bereits gespielte sind blasser":"");
-  fill($("pres"),by[letter].map(function(x){var r=row(x);if(used1.indexOf(x.w)>=0)r.className+=" old";return r}));
+  var all=by[letter]||[],rows=all.slice(0,more*100).map(function(x){var r=row(x);if(used1.indexOf(x.w)>=0)r.className+=" old";return r});
+  if(all.length>rows.length){var mb=el("button","","Weitere zeigen ("+(all.length-rows.length)+")");mb.type="button";mb.style.width="100%";mb.onclick=function(){more++;find1()};rows.push(mb)}
+  fill($("pres"),rows);
  }
+ wikDone=function(){if(st&&st.p==="pick"&&!$("ppick").hidden&&!$("pfind").hidden){sugKey="";find1()}};
  function cur(){return st&&st.p==="pick"&&pv==="buch"?$("pq").value.toLowerCase().trim():null}
- $("pq").oninput=function(){wq="";clearTimeout(wt);find1()};$("pth").onchange=function(){theme=$("pth").value;find1()};$("pmore").onclick=function(){sugKey="";find1()};
+ $("pq").oninput=function(){wq="";clearTimeout(wt);find1()};$("pth").onchange=function(){theme=$("pth").value;more=1;find1()};$("pmore").onclick=function(){sugKey="";find1()};
 
  // ----- Schreiben -----
  $("wt").oninput=function(){draft={k:dkey(),x:$("wt").value};store("fw_draft",draft);left()};
@@ -706,7 +725,7 @@ function phone(c,lead1){
   show("pword",!!word);$("pword").textContent=word;show("pmsg",!!(big||sub));$("pbig").textContent=big;$("psub").textContent=sub;
   show("ppick",pick);if(pick&&fresh){pv="tip";show("pedit",false);show("pfind",true);$("pq").value="";sugKey="";find1()}
   show("pwrite",write);if(write){if(fresh||$("wt").getAttribute("data-k")!==k){$("wt").setAttribute("data-k",k);$("wt").value=draft.k===dkey()?draft.x||"":""}$("wt").maxLength=st.f.len;left();show("wknow",!!st.f.kn);$("wknown").textContent=st.kn.length?names(st.kn.map(function(i){return find(st,i)}).filter(Boolean))+" kennt es schon ("+st.kn.length+" von "+st.kk+" nötig).":""}
-  show("plist",list.length>0);fill($("plist"),list);show("psrc",p==="reveal"&&st.s==="w");
+  show("plist",list.length>0);fill($("plist"),list);var cr=p==="reveal"&&st.s!=="e";show("psrc",cr);if(cr)fill($("psrc"),(st.s==="w"?[txtNode("Erklärung: "),link1(st.w+" im Wiktionary","https://de.wiktionary.org/wiki/"+encodeURIComponent(st.w)),txtNode(", Autoren siehe dort, "),link1("CC BY-SA 4.0","https://creativecommons.org/licenses/by-sa/4.0/deed.de"),txtNode(", ggf. gekürzt. ")]:[]).concat(link1("Mehr im DWDS","https://www.dwds.de/wb/"+encodeURIComponent(st.w))));
   show("plob",lob);show("pwho",lob);if(!lob)show("popts",false);if(lob){show("pinv",!!lead1);show("popts",st.c===pid);fill($("pwho"),st.pl.map(function(x){var c=el("span","chip"+(x[4]?"":" off")+(x[5]&&x[4]?" ready":""));c.appendChild(pface(x));c.appendChild(document.createTextNode(x[1]+(x[4]?x[5]?" ✓":"":" (weg)")));if(st.c===pid&&x[0]!==pid){var d=el("button","","×");d.type="button";d.setAttribute("aria-label",x[1]+" entfernen");var tt=0;d.onclick=function(){if(tt){send({c:"kick",h:x[0]});return}tt=1;d.textContent="Raus?";setTimeout(function(){tt=0;d.textContent="×"},4000)};c.appendChild(d)}return c}))}
   [["pgo",btn,act],["pother",btn2,act2]].forEach(function(x){show(x[0],!!x[1]);$(x[0]).textContent=x[1];$(x[0]).disabled=!x[2];$(x[0]).onclick=function(){if(!x[2])return;$(x[0]).disabled=true;x[2]();setTimeout(function(){draw(true)},900)}});
   show("prank",rank);if(rank)fill($("prank"),ranking(st));boss(on&&m&&st.c===pid&&p!=="lobby");tick();fit();
