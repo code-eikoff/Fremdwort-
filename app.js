@@ -261,7 +261,7 @@ function setWord(m){
 function know(p){
  if(!S.kn)return;p.know=p.know===G.r?-1:G.r;
  var l=P.filter(function(x){return x.know===G.r});if(l.length<needKnow())return;
- var w=G.w;clear();begin("pick");G.note=l.map(function(x){return x.name}).join(" und ")+(l.length>1?" kennen":" kennt")+" das Wort „"+w+"“. Bitte ein neues aussuchen.";
+ var w=G.w;clear();begin("pick");G.note=l.map(function(x){return x.name}).join(" und ")+(l.length>1?" kennen":" kennt")+" das Wort „"+w+"“.";
 }
 function toCheck(){
  if(G.p!=="write")return;
@@ -269,7 +269,7 @@ function toCheck(){
   if(p.id===G.t||!p.txt)return;
   var same=l.filter(function(x){return plain(x.t)===plain(p.txt)})[0];if(same)same.by.push(p.id);else l.push({t:p.txt,by:[p.id],v:[],y:false});
  });
- if(!l.length){var w=G.w;clear();begin("pick");G.note="Zu „"+w+"“ hat niemand etwas geschrieben. Such ein neues Wort aus.";return}
+ if(!l.length){var w=G.w;clear();begin("pick");G.note="Zu „"+w+"“ hat niemand etwas geschrieben.";return}
  // Wer wörtlich die richtige Erklärung trifft, zählt gleich als wissend
  G.no=[];l=l.filter(function(x){if(plain(x.t)!==plain(G.d))return true;G.no=G.no.concat(x.by);return false});
  l=shuffle(l.concat({t:G.d,by:[],v:[],y:true}));l.forEach(function(x,i){x.i=i});G.l=l;begin("check");
@@ -438,7 +438,7 @@ function drawTV(o){
  if(scr==="play"){
   var miss=missing(o);
   $("no").textContent="Runde "+o.r;fill($("pf"),t?[pface(t)]:[]);show("word",o.p!=="pick");$("word").textContent=o.w||"";
-  $("ph1").textContent=o.p==="pick"?(t?t[1]:"")+" sucht ein Fremdwort aus":o.p==="write"?"Was könnte das bedeuten?":o.p==="check"?(t?t[1]:"")+" macht sich zum Vorlesen bereit":(t?t[1]:"")+" liest vor: Erklärung "+LET.charAt(o.n)+" von "+LET.charAt(o.m-1);
+  $("ph1").textContent=o.p==="pick"?(t?t[1]:"")+(o.nt?" sucht ein neues Wort aus":" sucht ein Fremdwort aus"):o.p==="write"?"Was könnte das bedeuten?":o.p==="check"?(t?t[1]:"")+" macht sich zum Vorlesen bereit":(t?t[1]:"")+" liest vor: Erklärung "+LET.charAt(o.n)+" von "+LET.charAt(o.m-1);
   $("plead").textContent=o.p==="pick"?o.nt||"Gleich seid ihr anderen dran mit Erfinden.":o.p==="write"?"Schreibt am Handy eine Erklärung, die alle für echt halten. "+(t?t[1]:"")+" kennt die richtige.":"Handys weg und gut zuhören. Danach stimmt ihr ab.";
   fill($("lives"),o.p==="read"&&o.l?o.l.map(function(x,i){return entry(i,x)}):[]);show("lives",o.p==="read"&&!!o.l);$("lives").className=o.l&&o.l.length>3?"two":"";
   fill($("done"),o.p==="write"?o.pl.filter(function(p){return p[0]!==o.t}).map(function(p){var c=el("div","chip"+(p[4]?"":" off")+(p[5]?" ready":""));c.appendChild(pface(p));c.appendChild(document.createTextNode(p[1]+(p[5]?" ✓":"")));return c}):ranking(o));$("done").className=o.p==="write"?"":"scores";
@@ -693,7 +693,7 @@ function phone(c,lead1){
    sub=(st.nt?st.nt+" ":"")+(n<MINP?"Ihr braucht mindestens "+MINP+" Handys, "+(n===1?"1 ist":n+" sind")+" da.":waits+(b1&&miss.length?" Du startest, sobald alle bereit sind.":""))+" Regeln: "+rules(st.f)+".";
    btn=!rdy?"Ich bin bereit":b1&&n>=MINP&&!miss.length?"Spiel starten":"Warte auf die anderen …";act=!rdy?toggle:b1&&n>=MINP&&!miss.length?function(){send({c:"go"})}:null;if(rdy){btn2="Doch noch nicht";act2=toggle}
   }
-  else if(p==="pick"){if(me1){pick=true;big=st.nt?"Such ein neues Wort aus":"Du suchst ein Wort aus";sub=st.nt||"Am besten eins, das keiner kennt."}else{big=tn+" sucht ein Fremdwort aus";sub=st.nt||"Gleich darfst du dir eine Erklärung ausdenken.";rank=true}}
+  else if(p==="pick"){if(me1){pick=true;big=st.nt?"Such ein neues Wort aus":"Du suchst ein Wort aus";sub=st.nt||"Am besten eins, das keiner kennt."}else{big=tn+(st.nt?" sucht ein neues Wort aus":" sucht ein Fremdwort aus");sub=st.nt||"Gleich darfst du dir eine Erklärung ausdenken.";rank=true}}
   else if(p==="write"){
    if(me1){sub="Die anderen erfinden gerade ihre Erklärungen. "+waits;big="Danach liest du alle vor"}
    else if(m[5]){big="Deine Erklärung ist drin";sub=waits.replace("Alle sind bereit.","Gleich geht es los.");btn2="Nochmal ändern";act2=function(){draft.z=0;store("fw_draft",draft);send({c:"undo"})}}
