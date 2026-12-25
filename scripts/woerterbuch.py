@@ -36,6 +36,46 @@ THEMA2 = [("m", r"medizin|pharma|zahn|heilk|physiolog|chirurg"), ("n", r"physik|
           ("r", r"jur|kaufm|handel|bank|börse|finanz|versicher|diplom|verwaltung"), ("a", r"kochk|küche|mode|gastro|kulinar|textil|handwerk|speise|getränk")]
 THEMA2 = [(k, re.compile(r, re.I)) for k, r in THEMA2]
 
+# Fehlt die Themenangabe, entscheiden Stichwörter in der Erklärung (grob, nur für den Filter in der App)
+THEMA3 = [("m", r"krank|entzündung|körperteil|organismus|blutgef|gewebe\b.*(haut|organ)|\bhaut\b|arznei|heilmittel|medikament|patient|ärzt|\barzt|knochen|muskel|nerven|operation|therapie|\bdarm|\bmagen|\bzahn|\bzähne"),
+          ("k", r"musik|gesang|\blied\b|tanz|theater|bühne|gemälde|malerei|\bmaler|skulptur|bildhauer|säule|baukunst|architekt|instrument, das|melodie|tonart|konzert|\boper\b|kunststil|kunstwerk"),
+          ("a", r"speise|getränk|gebäck|kuchen|\bsoße|suppe|\bwein\b|likör|käse|gewürz|\bgericht (aus|der|mit)|kleidungsst|\bkleid|mantel|jacke|\bhose|\brock\b|\bhut\b|kopfbedeckung|schuh|stoff aus|gewebe aus|baumwoll|seide|möbel|sessel|\bsofa|frisur|parfüm|kartenspiel|kutsche|zimmer"),
+          ("n", r"pflanze|\btier|vogel|vögel|\bfisch|insekt|säugetier|gattung|gestein|mineral|chemisch|element|\bstern|planet|meer|gewässer|\bwind|klima|vulkan|physikal|molekül|lebewesen|\bbaum\b|bäume|\bfrucht|boden|energie|elektr"),
+          ("g", r"priester|\bgott|göttin|kirch|christ|relig|\bpapst|mönch|kloster|römisch|antik|mittelalter|\bkönig|kaiser|\bfürst|\badel|adlig|herrscher|ritter|soldat|militär|\bkrieg|waffe|truppe|islam|jüdisch|histor|jahrhundert"),
+          ("r", r"\bgeld|münze|währung|gericht|gesetz|vertrag|\brecht|jurist|\bbank|zahlung|handel|kaufm|\bware|unternehmen|\bstaat|politi|regierung|behörde|steuer|schuldner|gläubiger|partei|parlament|diplomat"),
+          ("s", r"\bwort|wörter|\bsatz|\bsprach|\btext|gedicht|dichtung|vers\b|buchstabe|schrift|\brede|literar|philosoph|logisch|theorie|lehre von|begriff|erkenntnis|denken|aussage|behaupt"),
+          ("c", r"gefühl|charakter|\bangst|stimmung|haltung|eigenschaft|verhalten|\bperson, die|jemand, der|\bmensch|leidenschaft|\blaune|überheblich|\bmutig|schüchtern|empfind|neigung|frech|höflich|begeister")]
+THEMA3 = [(k, re.compile(r, re.I)) for k, r in THEMA3]
+# Nichts für eine gesellige Runde: Sexuelles, Beleidigendes
+RAUS = re.compile(r"fellat|geschlechtsverkehr|geschlechtsakt|masturb|ejakul|orgasm|sexualpartner|sexualverkehr|sexpraktik|sexspielzeug|sexuellen? (handlung|anregung|erregung)|"
+                  r"sexuelles lust|pornogr|prostituiert|bdsm|\bpenis|klitoris|vulva|samenerguss|beischlaf|vergewalt|dunkelhäut", re.I)
+RAUS_WORT = {"Defloration", "Prostitution", "Sex", "pervers", "Pädophilie", "Päderast", "Päderastie", "Kinäde", "Skrotum", "Spermarche", "Kohabitation", "Viraginität", "Neger", "Kaffer",
+             "Eskimo", "Marane", "Kretin", "Idiot", "imbezil", "debil", "Hymen", "Glans"}
+# Vorsätze wie „Medizin:“ oder „veraltet:“ schreibt am Handy niemand, sie würden die Lösung verraten
+VORSATZ = re.compile(r"^(allgemein|medizin|mathematik|linguistik|sprachwissenschaft|grammatik|fachsprachlich|regional|landschaftlich|militär|seefahrt|katholische kirche|veralte(t|nd)|"
+                     r"technik|verkehr|biologie|genetik|literaturwissenschaft|bildungssprachlich|gehoben|sport|geschichte|historisch|physik|chemie|anatomie|physiologie|religion|musik|"
+                     r"ohne (artikel|plural)|antikes theater|rhetorik|kindersprache|familiensprache|(in)?transitiv|reflexiv|unpersönlich|schweizerisch|(ost)?österreichisch|süddeutsch|"
+                     r"norddeutsch|zoologie|botanik|umgangssprachlich|salopp|astronomie|philosophie|psychologie|soziologie|recht|informatik|geologie|geografie|scherzhaft|"
+                     r"(leicht )?abwertend|meist(ens)? |plural|besonders|speziell|im engeren sinne|im weiteren sinne|wirtschaft|politik|architektur|kunst|buchdruck|jura|schimpfwort)[^:()]{0,70}: ", re.I)
+LUECKE = re.compile(r"\b(von|mit|wie|aus|für|der|die|das|des|dem|den|ein|eine|einer|zum|zur|als|und|oder|bzw|im|am)$|\b(von|mit|aus|für)[,;]|"
+                    r"\b(von|dem|der|den|für|mit|aus|wie|als|in) \^\(\)|Vorlage:|^Eigenname", re.I)
+
+
+def feinschliff(wort, text):
+    """Reste und Verräterisches entfernen. None: Erklärung taugt nicht."""
+    if LUECKE.search(text) or RAUS.search(text) or wort in RAUS_WORT:
+        return None
+    text = re.sub(r"\^\([^)]*\)|\^\S", "", text)
+    text = re.sub(r"\s*\((siehe|vgl|vergleiche)[^)]*\)", "", text, flags=re.I)
+    text = re.sub(r"\(\s+", "(", text)
+    text = re.sub(r"^„([^„“]*)“$", r"\1", text)
+    for _ in range(3):
+        text = VORSATZ.sub("", text, 1)
+    text = re.sub(r"\b(Chr|usw|etc|Jh)$", r"\1.", putzen(text))
+    if len(text) < 8 or VERWEIS.search(text) or verraet(wort, text):
+        return None
+    return text
+
 
 def schlicht(s):
     s = unicodedata.normalize("NFD", s.lower()).replace("ß", "ss").replace("œ", "oe").replace("æ", "ae")
@@ -69,21 +109,22 @@ def erklaerung(wort, sense):
         return None
     text = g[-1] if len(g) == 1 or len(g[-1]) >= 25 else g[-2] + ": " + g[-1]
     if len(text) > 240:  # nur an Satz- oder Sinngrenzen kürzen
-        kurz = max((text[:240].rfind(z) for z in ("; ", ". ")), default=-1)
+        # nicht hinter Abkürzungen und Zahlen wie „z. B.“ oder „10.“ trennen
+        kurz = max([m.start() for m in re.finditer(r"; |(?<=[a-zäöüß]{4})\. (?=[A-ZÄÖÜ])", text[:240])], default=-1)
         if kurz < 40:
             return None
         text = text[:kurz]
-    if len(text) < 8 or text.count("(") != text.count(")") or VERWEIS.search(text) or verraet(wort, text):
+    if len(text) < 8 or text.count("(") != text.count(")") or VERWEIS.search(text):
         return None
-    return text
+    return feinschliff(wort, text)
 
 
-def thema(sense):
+def thema(sense, text):
     for t in sense.get("topics", []):
         if t in THEMA:
             return THEMA[t]
     roh = " ".join(sense.get("raw_tags", []))
-    return next((k for k, r in THEMA2 if r.search(roh)), "")
+    return next((k for k, r in THEMA2 if r.search(roh)), "") or next((k for k, r in THEMA3 if r.search(text)), "")
 
 
 def fremdwort(e):
@@ -137,7 +178,7 @@ def main():
         for s in e.get("senses", []):
             t = erklaerung(wort, s)
             if t:
-                treffer[wort] = (t, thema(s), zipf_frequency(wort, "de") >= BEKANNT)
+                treffer[wort] = (t, thema(s, t), zipf_frequency(wort, "de") >= BEKANNT)
                 break
     print("Gelesen:", dict(zahl), "| übernommen:", len(treffer), "| als Vorschlag:", sum(not x[2] for x in treffer.values()),
           "| aus dem eigenen Buch:", len(buch & set(treffer)), "von", len(buch))
