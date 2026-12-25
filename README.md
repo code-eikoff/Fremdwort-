@@ -28,7 +28,9 @@ Spielende, Zeit zum Schreiben und Abstimmen, Punkte je Stimme, fürs Erkennen un
 
 ## Dateien
 
-- `woerter.js`, `woerter2.js`: Wörterbuch mit rund 1.700 selbst formulierten Einträgen, je Zeile `Wort|Erklärung|Thema`
+- `woerter.js`, `woerter2.js`: eigenes Buch mit rund 1.700 selbst formulierten Einträgen, je Zeile `Wort|Erklärung|Thema`
+- `wiktionary.txt`: Fremdwörter mit den Erklärungen aus dem Wiktionary (CC BY-SA 4.0, siehe `LIZENZ-WIKTIONARY.md`). Steht ein Wort in beiden Büchern, gilt diese Erklärung.
+- `scripts/woerterbuch.py`, `scripts/laden.sh`, `.github/workflows/woerterbuch.yml`: erzeugen `wiktionary.txt`. Neu laden: Actions → „Wörterbuch laden“ → „Run workflow“.
 - `app.js`, `index.html`: Spielleitung, Fernseher und Handy
 
 ## Datenschutz und Quellen
