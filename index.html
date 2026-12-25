@@ -106,7 +106,7 @@ section{min-height:var(--h)}
 #wt{min-height:7.5rem;font-size:1.2rem}#pwrite label{display:block;font-weight:700;font-size:1.25rem;margin-bottom:.5rem}#wn{text-align:right;margin:.3rem 0 .6rem}#wknow{margin-top:1.6rem}
 #ptabs{display:flex;margin-bottom:.6rem}#ptabs button{flex:1;padding:.4rem .3rem;margin-right:.35rem}#ptabs button:last-child{margin-right:0}
 #pth{margin-bottom:.6rem}#pq{margin-bottom:.6rem}#paz{display:flex;flex-wrap:wrap;margin-bottom:.5rem}#paz button{padding:0;width:2.55rem;min-height:2.55rem;margin:0 .3rem .3rem 0}
-#pinfo{margin-bottom:.5rem}#pres h3{margin:1rem 0 .5rem;font-size:1.1rem}
+#pinfo{margin-bottom:.5rem}#psrc{margin:.1rem 0 .9rem}#psrc a{color:#fff}#pres h3{margin:1rem 0 .5rem;font-size:1.1rem}
 .word{display:block;width:100%;text-align:left;background:#fff;color:var(--ink);padding:.6rem .9rem;margin-bottom:.5rem;line-height:1.25}.word b{display:block;font:700 1.35rem/1.15 "Zilla Slab",Georgia,serif;overflow-wrap:anywhere}.word span{display:block;font-weight:500;margin-top:.15rem;overflow-wrap:anywhere}.word small{font-weight:700;opacity:.7}.word.old{opacity:.6}
 #pedit label{display:block;margin:.8rem 0 .3rem;font-weight:700}#ed{min-height:8rem}#en,#esrc{margin:.4rem 0 .8rem}
 #pwho{display:flex;flex-wrap:wrap;margin:1rem 0 .3rem}#pwho .chip{font-size:1.05rem;white-space:normal}#pwho .chip button{min-height:1.9rem;padding:0 .6rem;margin-left:.5rem;color:#fff;font-size:.95rem}
@@ -161,7 +161,7 @@ section{min-height:var(--h)}
 
 <section id="board" hidden>
  <div class="up"><div class="bhead"><h1 id="bw"></h1><p id="bh"></p><div id="bclock" class="clock" hidden></div></div><div id="list"></div><div id="rank"></div></div>
- <div class="low"><div><p id="bwait" role="status"></p><p class="soft" id="src" hidden>Erklärung aus dem Wiktionary, Lizenz CC BY-SA 4.0</p></div><button id="bmenu">Menü</button><button class="main" id="bnext"></button></div>
+ <div class="low"><div><p id="bwait" role="status"></p><p class="soft" id="src" hidden></p></div><button id="bmenu">Menü</button><button class="main" id="bnext"></button></div>
 </section>
 
 <section id="end" hidden><div class="in"><div id="champf"></div><h1 id="champ"></h1><div id="final"></div><p class="soft" id="ewait"></p><button class="main" id="again">Neues Spiel</button></div></section>
@@ -203,7 +203,7 @@ section{min-height:var(--h)}
   <button class="main" id="wok">Fertig</button>
   <button id="wknow"></button><p id="wknown" class="soft"></p>
  </div>
- <div id="plist" hidden></div><p id="psrc" class="soft" hidden>Erklärung aus dem Wiktionary, Lizenz CC BY-SA 4.0</p>
+ <div id="plist" hidden></div><p id="psrc" class="soft" hidden></p>
  <div id="pbtns">
   <div id="plob" hidden><div id="pinv" hidden><p>Die anderen scannen diesen Code:</p><div id="pqr" class="qr" role="img" aria-label="QR-Code zum Mitspielen"></div><p id="pcodes">··· ··· ···</p><button id="pshare">Link verschicken</button></div></div>
   <button class="main" id="pgo" hidden></button><button id="pother" hidden></button>
@@ -229,8 +229,8 @@ section{min-height:var(--h)}
 </section>
 <input type="file" id="file" accept="image/*" hidden>
 <button id="fs" aria-label="Vollbild" title="Vollbild" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
-<script src="woerter.js?v=1"></script>
-<script src="woerter2.js?v=1"></script>
-<script src="app.js?v=1"></script>
+<script src="woerter.js?v=2"></script>
+<script src="woerter2.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>
